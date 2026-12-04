@@ -36,14 +36,63 @@ El script comprueba sus SHA256 antes de continuar. **Estos dos archivos de perfi
 ## 2. Antes de actualizar
 
 1. Asegúrate de que la impresora funciona correctamente y Mainsail muestra `READY`.
-2. Haz una copia de seguridad de la configuración de la impresora y de los archivos necesarios para recuperarla.
+2. **Realiza el backup descrito en el apartado 2.1 y comprueba que termina mostrando `BACKUP OK`.** No continúes si falla la copia o la verificación.
 3. Mantén alimentación estable durante todo el proceso. No desconectes alimentación ni USB durante el flasheo.
 4. Comprueba que tienes acceso SSH y que conoces la contraseña de `sudo`.
 5. Comprueba que el script, los dos perfiles de compilación y Katapult están instalados en las rutas esperadas. El script descargado por sí solo no basta: los perfiles locales son un requisito obligatorio.
 
 **Importante sobre UUID:** el script incluido contiene los UUID de la unidad usada para validar este procedimiento. Antes de usarlo en otra Sovol Zero, cambia `EXPECTED_HOST_UUID` y `EXPECTED_TOOLHEAD_UUID` por los UUID de esa impresora, obtenidos de las secciones `[mcu]` y `[mcu extruder_mcu]` de su `printer.cfg`. No reutilices los UUID de otra máquina.
 
-### 2.1. Descargar y colocar el actualizador de MCU
+### 2.1. Backup previo a la actualización
+
+El backup guarda la configuración de Klipper, el archivo de configuración de Moonraker si existe, los perfiles locales de compilación y los archivos auxiliares del actualizador que estén presentes. Se crea un archivo comprimido con fecha y hora dentro de `~/backups`.
+
+Ejecuta el bloque completo desde tu sesión SSH:
+
+```bash
+set -e
+
+mkdir -p ~/backups
+BACKUP="$HOME/backups/pre-klipper-update-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BACKUP"
+
+# La configuración de la impresora y los dos perfiles son obligatorios.
+test -d ~/printer_data/config
+test -f ~/klipper/klipper-f103-update.config
+test -f ~/klipper/klipper-h743-update.config
+
+cp -a ~/printer_data/config "$BACKUP/"
+cp -a ~/klipper/klipper-f103-update.config "$BACKUP/"
+cp -a ~/klipper/klipper-h743-update.config "$BACKUP/"
+
+# Archivos adicionales: se copian si existen en esta instalación.
+for FILE in \
+    ~/printer_data/moonraker.conf \
+    ~/klipper/update_mcus.sh \
+    ~/klipper/klippy/extras/gcode_shell_command.py
+do
+    if [ -f "$FILE" ]; then
+        cp -a "$FILE" "$BACKUP/"
+    fi
+done
+
+tar -czf "$BACKUP.tar.gz" -C "$(dirname "$BACKUP")" "$(basename "$BACKUP")"
+
+echo "BACKUP: $BACKUP.tar.gz"
+ls -lh "$BACKUP.tar.gz"
+```
+
+Comprueba la integridad del archivo comprimido. Sustituye la ruta por la que haya mostrado el comando anterior:
+
+```bash
+tar -tzf "$BACKUP.tar.gz" >/dev/null && echo "BACKUP OK"
+```
+
+Solo continúa cuando aparezca `BACKUP OK`. Conserva el archivo comprimido hasta haber terminado la actualización y comprobado que Klipper, ambos MCU y la impresora funcionan correctamente.
+
+**Alcance del backup:** esta copia protege los archivos indicados; no es una imagen completa del sistema Armbian, no guarda el firmware que ya está instalado en los MCU ni sustituye una copia independiente de la tarjeta/eMMC. Los perfiles F103 y H743 son especialmente importantes: son archivos locales no publicados en el repositorio y el actualizador depende de que se conserven sin modificaciones.
+
+### 2.2. Descargar y colocar el actualizador de MCU
 
 Antes de comenzar la actualización, es necesario descargar el script `update_mcus.sh` desde el repositorio de GitHub y colocarlo en el directorio de Klipper de la impresora.
 
@@ -178,7 +227,7 @@ Actualización realizada en esta unidad:
 | MCU principal H743 | `v0.13.0-827-g29d4ec2d` | `v0.14.0-0-gc9559fa0` |
 | MCU cabezal F103 | `v0.13.0-827-g29d4ec2d` | `v0.14.0-0-gc9559fa0` |
 
-**Resultado: correcto y satisfactorio.** La compilación de ambos perfiles terminó correctamente; la programación y verificación de escritura se completaron; USB-CAN y CAN se recuperaron; Klipper arrancó y Mainsail volvió a mostrar la impresora operativa, con ambos MCU cargados en la misma versión. Este ciclo completo es el procedimiento automático validado del proyecto.
+**Resultado: correcto y satisfactorio.** La compilación de ambos perfiles terminó correctamente; la programación y verificación de escritura se completaron; USB-CAN y CAN se recuperaron; Klipper arrancó y Mainsail volvió a mostrar la impresora operativa, con ambos MCU cargados en la misma versión.
 
 ---
 
