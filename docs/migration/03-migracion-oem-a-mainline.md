@@ -614,7 +614,7 @@ i2c_software_sda_pin: extruder_mcu:PB11
 x_offset: -19.8
 y_offset: -0.75
 descend_z: 0.5
-max_sensor_hz: 6000000
+max_sensor_hz: 6500000
 ```
 
 La razón principal es que la implementación OEM del bus I²C hardware incorpora adaptaciones para el STM32F1 que no están presentes en Mainline.
