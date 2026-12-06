@@ -12,9 +12,11 @@ i2c_software_sda_pin: extruder_mcu:PB11
 x_offset: -19.8
 y_offset: -0.75
 descend_z: 0.5
-max_sensor_hz: 6000000
+max_sensor_hz: 6500000
 ```
 No trasladar `z_offset: 3.5` ni `vir_contact_speed` del bloque OEM. El I²C software PB10/PB11 se usa en el F103.
+
+`max_sensor_hz`: la bobina de la Zero llega a unos 6,03-6,07 MHz junto a la cama. Por encima de 6000000, Mainline usa el divisor de entrada 3 del LDC1612 (`ceil(4 × max_sensor_hz / 12 MHz)`), que mantiene 4 × f por debajo de la referencia de 12 MHz; con 6000000 usa 2. La tabla frecuencia-altura está en Hz y no hay que recalibrarla.
 
 ## Calibraciones realizadas
 **PROBADO:** `LDC_CALIBRATE_DRIVE_CURRENT CHIP=eddy` devolvió `reg_drive_current: 15`; calibración frecuencia-altura completada y guardada con `SAVE_CONFIG`; Eddy Tap guess/refine/verify completado y umbral `10839.290` guardado. Cinco medidas TAP: media `-0.078308`, rango `0.006976 mm`. `PROBE_ACCURACY` rango `0.004123 mm`. Homing XY y Z probados con el usuario presente.
